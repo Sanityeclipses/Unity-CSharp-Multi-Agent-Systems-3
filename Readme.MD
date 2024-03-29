@@ -15,7 +15,7 @@ It is possible to run the environment in one two ways:
 In the host mode, both the clients and the server are run inside one instance of the environment.
 This can be started by running the environment with "Play" and clicking on the "Host" button in the editor.
 
-Or alternatively with the following commands (assuming an executable named "PacManCTF"):
+Or alternatively with the following command (assuming an executable named "PacManCTF"):
 ```
 ./PacManCTF -mode host
 ```
