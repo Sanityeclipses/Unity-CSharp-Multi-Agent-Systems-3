@@ -3,7 +3,7 @@
 Inspired by UC Berkeley's Python environment: http://ai.berkeley.edu/contest.html
 
 The PacMan environment is built using network Unity NetCode for GameObjects. 
-If you wish to ignore most of that, you can build your AI code into the [PacManAI](Assets/Scripts/Pacman/PacManAI.cs) class, as in the previous assignments.
+If you wish to ignore most of that, you can build your AI code into the [PacManAI](Assets/Scripts/PacMan/PacManAI.cs) class, as in the previous assignments.
 
 It is possible to run the environment in one two ways:
 
