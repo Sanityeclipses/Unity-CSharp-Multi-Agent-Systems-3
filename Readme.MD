@@ -18,8 +18,6 @@ This can be started by running the environment with "Play" and clicking on the "
 Or alternatively with the following commands (assuming an executable named "PacManCTF"):
 ```
 ./PacManCTF -mode host
-./PacManCTF -mode client
-./PacManCTF -mode server
 ```
 
 The host mode can be a convenient mode for testing changes quickly. 
