@@ -5,62 +5,52 @@ using Scripts.Map;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Random = UnityEngine.Random;
 
 namespace PacMan
 {
-    public class PacManManager : NetworkBehaviour
+    public class PacManAgentManagerNetwork : NetworkBehaviour, IPacManAgent, IPacManAgentManager
     {
         public NetworkVariable<FixedString64Bytes> synctag = new NetworkVariable<FixedString64Bytes>();
         public NetworkVariable<Vector3> syncposition;
         public NetworkVariable<bool> isScared;
+        public NetworkVariable<bool> isPowered;
         public NetworkVariable<double> scaredUntil;
         public NetworkVariable<Int32> foodCarried;
         public NetworkVariable<bool> isGhost;
         public NetworkVariable<Vector3> velocitySync;
 
-        public List<PacManManager> friendlyAgents;
-
         private PacManAI pacManAI;
         private PacManAction m_action;
         private PacManMovementController _movement;
-        private GameManagerPacMan _gameManagerPacMan;
+        private PacManGameManagerNetwork _pacManGameManager;
         private GameObject ghostObject;
         private GameObject pacManObject;
 
-        private Vector3 startPosition;
-        private List<PacManManager> agents;
+        public Vector3 globalStartPosition;
 
         private float nextObservationTime;
         private float observationUpdateInterval = 1;
-        private float observationSpread = 8;
+        private float observationSpread = 10;
 
-        public List<PacManManager> Agents // property
-        {
-            get
-            {
-                if (agents == null) agents = FindObjectsOfType<PacManManager>().ToList();
-                return agents;
-            } // get method
-            set { agents = value; } // set method
-        }
+        private List<PacManObservation> _latestKnownObservations = new();
 
-        private List<PacManObservation> _latestKnownObservations = new List<PacManObservation>();
-
-
-        public override void OnNetworkSpawn()
+        public override void OnNetworkObjectParentChanged(NetworkObject parentNetworkObject)
         {
             //Called on client and server when the server instantiates the agent object.
-            _gameManagerPacMan = FindObjectOfType<GameManagerPacMan>();
-
-            Initialize();
-            pacManAI.Initialize();
-
-            NetworkManager.Singleton.NetworkTickSystem.Tick += NetworkTick;
-
-            if (IsServer && !IsHost)
+            _pacManGameManager = gameObject.GetComponentInParent<PacManGameManagerNetwork>();
+            if (_pacManGameManager != null)
             {
-                NetworkObject.CheckObjectVisibility += CheckVisibility;
+                Initialize();
+                pacManAI.Initialize();
+
+                NetworkManager.Singleton.NetworkTickSystem.Tick += NetworkTick;
+
+                if (IsServer && !IsHost)
+                {
+                    NetworkObject.CheckObjectVisibility += CheckVisibility;
+                }
             }
         }
 
@@ -81,7 +71,7 @@ namespace PacMan
 
         public void NetworkTick()
         {
-            startPosition = syncposition.Value;
+            globalStartPosition = syncposition.Value;
             tag = synctag.Value.ToString();
 
             //When reading this, keep in mind that NetworkBehaviors are executed on each instance of the game in parallel.
@@ -118,11 +108,12 @@ namespace PacMan
 
                     if (clientId != OwnerClientId || IsHost)
                     {
-                        if (nextObservationTime < NetworkManager.Singleton.ServerTime.TimeAsFloat)
+                        if (nextObservationTime < NetworkManager.Singleton.ServerTime.FixedTime)
                         {
                             var pacManObservations = ProducePacManObservations(clientId);
+                            _latestKnownObservations = pacManObservations.Observations.ToList();
                             UpdateClientSideObservationsClientRpc(pacManObservations);
-                            nextObservationTime = NetworkManager.Singleton.ServerTime.TimeAsFloat + (nextObservationTime == 0 ? Random.value * observationUpdateInterval : observationUpdateInterval);
+                            nextObservationTime = (float)(NetworkManager.Singleton.ServerTime.FixedTime + (nextObservationTime == 0 ? Random.value * observationUpdateInterval : observationUpdateInterval));
                         }
                     }
                 }
@@ -132,6 +123,8 @@ namespace PacMan
         private PacManObservations ProducePacManObservations(ulong clientId)
         {
             var pacManObservations = new PacManObservations();
+            pacManObservations.Index = _latestKnownObservations == null ? 0 : pacManObservations.Index++;
+            pacManObservations.ObservationFixedTime = (float)NetworkManager.Singleton.ServerTime.FixedTime;
             var doCheckVisibility = DoCheckVisibility(clientId);
             if (IsHost) doCheckVisibility = doCheckVisibility.ToList().FindAll(pair => !pair.agent.CompareTag(tag));
             pacManObservations.Observations = doCheckVisibility
@@ -139,25 +132,25 @@ namespace PacMan
                 {
                     var agent = pair.agent;
                     var pacManObservation = new PacManObservation();
-                    pacManObservation.visible = pair.visible;
-                    pacManObservation.isGhost = isGhost.Value;
-                    pacManObservation.hasFood = agent.foodCarried.Value > 0;
-                    pacManObservation.position = agent.gameObject.transform.position;
-                    pacManObservation.velocity = agent.GetComponent<Rigidbody>().velocity;
+                    pacManObservation.Visible = pair.visible;
+                    pacManObservation.IsGhost = isGhost.Value;
+                    pacManObservation.HasFood = agent.foodCarried.Value > 0;
+                    pacManObservation.Position = agent.gameObject.transform.localPosition;
+                    pacManObservation.Velocity = agent.GetComponent<Rigidbody>().velocity;
                     if (!pair.visible)
                     {
-                        if (pacManObservation.velocity.magnitude <= 0.71f)
+                        if (pacManObservation.Velocity.magnitude <= 0.71f)
                         {
-                            pacManObservation.position = Vector3.zero;
+                            pacManObservation.Position = Vector3.zero;
                         }
                         else
                         {
-                            var dispersion = observationSpread * 0.5f + observationSpread * 0.5f * (2.34f - pacManObservation.velocity.magnitude) / 1.63f; //1.63f = 2.34f - 0.71f i.e minus minimum OBSERVABLE velocity
-                            pacManObservation.readingDispersion = dispersion;
-                            pacManObservation.position += new Vector3(Random.value * dispersion - dispersion / 2, 0, Random.value * dispersion - dispersion / 2);
+                            var dispersion = observationSpread * 0.5f + observationSpread * 0.5f * (2.34f - pacManObservation.Velocity.magnitude) / 1.63f; //1.63f = 2.34f - 0.71f i.e minus minimum OBSERVABLE velocity
+                            pacManObservation.ReadingDispersion = dispersion;
+                            pacManObservation.Position += new Vector3(Random.value * dispersion - dispersion / 2, 0, Random.value * dispersion - dispersion / 2);
                         }
 
-                        pacManObservation.velocity = Vector3.zero;
+                        pacManObservation.Velocity = Vector3.zero;
                     }
 
                     return pacManObservation;
@@ -184,7 +177,7 @@ namespace PacMan
             {
                 UpdateAgentState();
 
-                _movement.ApplyDesiredControl(m_action.acceleration_direction, m_action.acceleration_magnitude); // Apply latest known action on server side fixed update.
+                _movement.ApplyDesiredControl(m_action.AccelerationDirection, m_action.AccelerationMagnitude); // Apply latest known action on server side fixed update.
             }
 
             ghostObject.SetActive(isGhost.Value);
@@ -194,6 +187,10 @@ namespace PacMan
 
         private void UpdateAgentState()
         {
+            isPowered.Value = TeamAssignmentUtil.CheckTeam(gameObject) == Team.Red && _pacManGameManager.blueAgents[0].GetComponent<IPacManAgent>().IsScared() ||
+                              TeamAssignmentUtil.CheckTeam(gameObject) == Team.Blue && _pacManGameManager.redAgents[0].GetComponent<IPacManAgent>().IsScared();
+
+
             if (isScared.Value && scaredUntil.Value < NetworkManager.Singleton.ServerTime.FixedTime)
             {
                 isScared.Value = false;
@@ -218,6 +215,15 @@ namespace PacMan
             {
                 isGhost.Value = false;
             }
+
+            if (TeamAssignmentUtil.CheckTeam(gameObject) == Team.Red && gameObject.transform.localPosition.x > -0.25f ||
+                TeamAssignmentUtil.CheckTeam(gameObject) == Team.Blue && gameObject.transform.localPosition.x < 0.25f)
+            {
+                if (foodCarried.Value > 0)
+                {
+                    _pacManGameManager.DropFood(this, true);
+                }
+            }
         }
 
         private bool CheckVisibility(ulong clientid)
@@ -227,9 +233,9 @@ namespace PacMan
             return DoCheckVisibility(clientid).Any(pair => pair.visible);
         }
 
-        private IEnumerable<(PacManManager agent, bool visible)> DoCheckVisibility(ulong clientid) // This client Id will always be the "enemy" client id.
+        private IEnumerable<(PacManAgentManagerNetwork agent, bool visible)> DoCheckVisibility(ulong clientid) // This client Id will always be the "enemy" client id.
         {
-            return Agents
+            return _pacManGameManager.agents.Select(agent => agent.GetComponent<PacManAgentManagerNetwork>()).ToList()
                 .FindAll(agent => agent.OwnerClientId == clientid || !agent.gameObject.CompareTag(tag))
                 .Select(agent =>
                     {
@@ -243,27 +249,19 @@ namespace PacMan
         {
             if (IsServer)
             {
-                if (!IsGhost() && other.gameObject.name == "Food")
+                if (!IsGhost() && other.gameObject.name == "NetworkFood")
                 {
-                    _gameManagerPacMan.EatFood(this, other.gameObject);
+                    _pacManGameManager.EatFood(this, other.gameObject);
                 }
 
-                if (!IsGhost() && other.gameObject.name == "Capsule")
+                if (!IsGhost() && other.gameObject.name == "NetworkCapsule")
                 {
-                    _gameManagerPacMan.EatCapsule(this, other.gameObject);
+                    _pacManGameManager.EatCapsule(this, other.gameObject);
                 }
 
-                if (IsGhost() && other.gameObject.name == "Capsule")
+                if (IsGhost() && other.gameObject.name == "NetworkCapsule")
                 {
-                    transform.position = startPosition;
-                }
-
-                if (other.gameObject.name == "Red" || other.gameObject.name == "Blue")
-                {
-                    if (!IsGhost() && foodCarried.Value > 0 && CompareTag(other.gameObject.name))
-                    {
-                        _gameManagerPacMan.DropFood(this, true);
-                    }
+                    transform.position = globalStartPosition;
                 }
             }
         }
@@ -272,16 +270,16 @@ namespace PacMan
         {
             if (IsServer)
             {
-                var otherAgent = other.gameObject.GetComponent<PacManManager>();
-                if (other.gameObject.name == "PacmanAgent" && other.gameObject.tag != tag && !IsGhost() && otherAgent.IsGhost() && !otherAgent.isScared.Value)
+                var otherAgent = other.gameObject.GetComponent<PacManAgentManagerNetwork>();
+                if (other.gameObject.name == "NetworkPacmanAgent" && other.gameObject.tag != tag && !IsGhost() && otherAgent.IsGhost() && !otherAgent.isScared.Value)
                 {
-                    _gameManagerPacMan.DropFood(this, false);
-                    transform.position = startPosition;
+                    _pacManGameManager.DropFood(this, false);
+                    transform.position = globalStartPosition;
                 }
 
-                if (other.gameObject.name == "PacmanAgent" && other.gameObject.tag != tag && IsGhost() && isScared.Value && !otherAgent.IsGhost())
+                if (other.gameObject.name == "NetworkPacmanAgent" && other.gameObject.tag != tag && IsGhost() && isScared.Value && !otherAgent.IsGhost())
                 {
-                    transform.position = startPosition;
+                    transform.position = globalStartPosition;
                 }
             }
         }
@@ -292,14 +290,22 @@ namespace PacMan
             return isGhost.Value;
         }
 
-        public List<PacManManager> GetFriendlyAgents()
+        public List<IPacManAgent> GetFriendlyAgents()
         {
-            return FindObjectsOfType<PacManManager>().ToList().FindAll(obj => obj.CompareTag(tag));
+            return FindObjectsOfType<PacManAgentManagerNetwork>().ToList()
+                .Select(agent => (IPacManAgent)agent)
+                .ToList()
+                .FindAll(obj => obj.CompareTag(tag));
         }
 
         public bool IsScared()
         {
             return isScared.Value;
+        }
+
+        public bool IsPoweredUp()
+        {
+            return isPowered.Value;
         }
 
         public float GetScaredRemainingDuration()
@@ -312,6 +318,11 @@ namespace PacMan
             return _latestKnownObservations;
         }
 
+        public Vector3 GetStartPosition()
+        {
+            return _pacManGameManager.transform.InverseTransformPoint(globalStartPosition);
+        }
+
         public int GetCarriedFoodCount()
         {
             return foodCarried.Value;
@@ -319,17 +330,33 @@ namespace PacMan
 
         public List<GameObject> GetCapsuleObjects()
         {
-            return FindObjectsOfType<CapsuleComponent>().Select(obj => obj.gameObject).ToList();
+            return _pacManGameManager.capsules.Select(obj => obj.gameObject).ToList();
         }
 
         public List<GameObject> GetFoodObjects()
         {
-            return FindObjectsOfType<FoodComponent>().Select(obj => obj.gameObject).ToList();
+            return _pacManGameManager?.foodList.Select(obj => obj.gameObject).ToList();
         }
 
         public Vector3 GetVelocity()
         {
             return velocitySync.Value;
+        }
+
+        public void SetScared(bool b, double serverTimeFixedTime)
+        {
+            isScared.Value = b;
+            scaredUntil.Value = serverTimeFixedTime;
+        }
+
+        public void SetFoodCount(int value)
+        {
+            foodCarried.Value = value;
+        }
+
+        public ObstacleMapManager GetObstacleMap()
+        {
+            return _pacManGameManager?.obstacleMap;
         }
     }
 }

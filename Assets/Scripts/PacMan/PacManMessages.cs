@@ -6,19 +6,21 @@ namespace PacMan
 {
     public struct PacManAction : INetworkSerializable
     {
-        public Vector2 acceleration_direction;
-        public float acceleration_magnitude;
+        public Vector2 AccelerationDirection;
+        public float AccelerationMagnitude;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
-            serializer.SerializeValue(ref acceleration_direction);
-            serializer.SerializeValue(ref acceleration_magnitude);
+            serializer.SerializeValue(ref AccelerationDirection);
+            serializer.SerializeValue(ref AccelerationMagnitude);
         }
     }
 
     public struct PacManObservations : INetworkSerializable
     {
         public PacManObservation[] Observations;
+        public int Index;
+        public float ObservationFixedTime;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -28,22 +30,22 @@ namespace PacMan
 
     public struct PacManObservation : INetworkSerializable
     {
-        public Vector3 position;
-        public Vector3 velocity;
-        public bool isGhost;
-        public bool visible;
-        public float readingDispersion;
-        public bool hasFood;
-        
+        public Vector3 Position;
+        public Vector3 Velocity;
+        public bool IsGhost;
+        public bool Visible;
+        public float ReadingDispersion;
+        public bool HasFood;
+
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
-            serializer.SerializeValue(ref position);
-            serializer.SerializeValue(ref velocity);
-            serializer.SerializeValue(ref visible);
-            serializer.SerializeValue(ref readingDispersion);
-            serializer.SerializeValue(ref isGhost);
-            serializer.SerializeValue(ref hasFood);
+            serializer.SerializeValue(ref Position);
+            serializer.SerializeValue(ref Velocity);
+            serializer.SerializeValue(ref Visible);
+            serializer.SerializeValue(ref ReadingDispersion);
+            serializer.SerializeValue(ref IsGhost);
+            serializer.SerializeValue(ref HasFood);
         }
     }
 }

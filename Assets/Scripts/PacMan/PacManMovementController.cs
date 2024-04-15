@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace PacMan
 {
-    public class PacManMovementController : NetworkBehaviour
+    public class PacManMovementController : MonoBehaviour
     {
         public float max_speed = 15f;
         public float max_acceleration = 15f;
@@ -15,7 +15,7 @@ namespace PacMan
         private Rigidbody rigidBody;
         public bool MovementEnabled { get; set; }
 
-        public override void OnNetworkSpawn()
+        public void Awake()
         {
             rigidBody = GetComponent<Rigidbody>();
             MovementEnabled = true;

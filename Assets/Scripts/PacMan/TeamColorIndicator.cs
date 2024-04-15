@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
+using Scripts.Map;
 using UnityEngine;
 
 namespace PacMan
@@ -16,38 +18,50 @@ namespace PacMan
         private Material _lightBlueMaterial;
         private Material _redMaterial;
         private Material _blueMaterial;
+
         private Renderer _rendererComponent;
-        private PacManManager _manager;
+        private IPacManAgentManager _pacManAgentManager;
+
+        private bool applied;
 
         public void Start()
         {
-            if (taggedObject == null) taggedObject = gameObject;
-            _manager = taggedObject.GetComponent<PacManManager>();
-            _redMaterial = Resources.Load(redMaterialResource, typeof(Material)) as Material;
-            _blueMaterial = Resources.Load(blueMaterialResource, typeof(Material)) as Material;
-            _lightRedMaterial = Resources.Load(lightRedMaterialResource, typeof(Material)) as Material;
-            _lightBlueMaterial = Resources.Load(lightBlueMaterialResource, typeof(Material)) as Material;
+      
+            _pacManAgentManager = taggedObject.GetComponent<IPacManAgentManager>();
+            _redMaterial = FileUtils.LoadMaterialFromFile(redMaterialResource);
+            _blueMaterial = FileUtils.LoadMaterialFromFile(blueMaterialResource);
+            _lightRedMaterial = FileUtils.LoadMaterialFromFile(lightRedMaterialResource);
+            _lightBlueMaterial = FileUtils.LoadMaterialFromFile(lightBlueMaterialResource);
             _rendererComponent = gameObject.GetComponent<Renderer>();
+
+            SetMaterial();
         }
 
-        private void FixedUpdate()
+        public void SetMaterial()
         {
-            var materialToSet = taggedObject.CompareTag("Blue") ? _blueMaterial : _redMaterial;
-            if (_manager != null && _manager.isScared.Value && _manager.IsGhost())
+            var checkTeam = TeamAssignmentUtil.CheckTeam(taggedObject != null ? taggedObject : gameObject);
+            
+            var materialToSet = checkTeam == Team.Blue ? _blueMaterial : _redMaterial;
+            if (_pacManAgentManager != null && _pacManAgentManager.IsScared() && _pacManAgentManager.IsGhost())
             {
-                materialToSet = taggedObject.CompareTag("Blue") ? _lightBlueMaterial : _lightRedMaterial;
+                materialToSet = checkTeam == Team.Blue ? _lightBlueMaterial : _lightRedMaterial;
             }
 
             if (materialIndex >= 0)
             {
-                var materials = _rendererComponent.materials;
+                var materials = _rendererComponent.sharedMaterials;
                 materials[materialIndex] = materialToSet;
-                _rendererComponent.SetMaterials(materials.ToList());
+                _rendererComponent.SetSharedMaterials(materials.ToList());
             }
             else
             {
-                _rendererComponent.material = materialToSet;
+                _rendererComponent.sharedMaterial = materialToSet;
             }
+        }
+
+        public void FixedUpdate()
+        {
+            SetMaterial();
         }
     }
 }

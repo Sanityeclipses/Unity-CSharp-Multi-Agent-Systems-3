@@ -6,6 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/PacMan.unity
+    path: Assets/Scenes/PacManNetworked.unity
     guid: b42bbeee934eeaa46a037bfc8c3d83b1
   m_configObjects: {}

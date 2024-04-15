@@ -15,17 +15,20 @@ TagManager:
   - Drone
   - BlueGoal
   - RedGoal
+  - Food
+  - Capsule
+  - Walls
   layers:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - Food
   - Water
   - UI
-  - 
-  - 
+  - Capsule
+  - Agent
   - PostProcessing
-  - 
+  - Walls
   - 
   - 
   - 
