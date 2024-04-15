@@ -271,13 +271,13 @@ namespace PacMan
             if (IsServer)
             {
                 var otherAgent = other.gameObject.GetComponent<PacManAgentManagerNetwork>();
-                if (other.gameObject.name == "NetworkPacmanAgent" && other.gameObject.tag != tag && !IsGhost() && otherAgent.IsGhost() && !otherAgent.isScared.Value)
+                if (other.gameObject.name == "NetworkPacmanAgent" && !other.gameObject.CompareTag(tag) && !IsGhost() && otherAgent.IsGhost() && !otherAgent.isScared.Value)
                 {
                     _pacManGameManager.DropFood(this, false);
                     transform.position = globalStartPosition;
                 }
 
-                if (other.gameObject.name == "NetworkPacmanAgent" && other.gameObject.tag != tag && IsGhost() && isScared.Value && !otherAgent.IsGhost())
+                if (other.gameObject.name == "NetworkPacmanAgent" && !other.gameObject.CompareTag(tag) && IsGhost() && isScared.Value && !otherAgent.IsGhost())
                 {
                     transform.position = globalStartPosition;
                 }
@@ -292,10 +292,18 @@ namespace PacMan
 
         public List<IPacManAgent> GetFriendlyAgents()
         {
-            return FindObjectsOfType<PacManAgentManagerNetwork>().ToList()
-                .Select(agent => (IPacManAgent)agent)
+            return _pacManGameManager.agents
+                .Select(agent => agent.GetComponent<IPacManAgent>())
                 .ToList()
                 .FindAll(obj => obj.CompareTag(tag));
+        }
+
+        public List<IPacManAgent> GetVisibleEnemyAgents()
+        {
+            return _pacManGameManager.agents
+                .Select(agent => agent.GetComponent<IPacManAgent>())
+                .ToList()
+                .FindAll(obj => !obj.CompareTag(tag));
         }
 
         public bool IsScared()
@@ -335,7 +343,7 @@ namespace PacMan
 
         public List<GameObject> GetFoodObjects()
         {
-            return _pacManGameManager?.foodList.Select(obj => obj.gameObject).ToList();
+            return _pacManGameManager.foodList.Select(obj => obj.gameObject).ToList();
         }
 
         public Vector3 GetVelocity()

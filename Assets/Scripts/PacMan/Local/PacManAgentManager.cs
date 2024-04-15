@@ -206,6 +206,14 @@ namespace PacMan
                 .FindAll(obj => obj.CompareTag(tag));
         }
 
+        public List<IPacManAgent> GetVisibleEnemyAgents()
+        {
+            return _pacManGameManager?.agents
+                .Select(agent => (IPacManAgent)agent.GetComponent<PacManAgentManager>())
+                .ToList()
+                .FindAll(obj => !obj.CompareTag(tag));
+        }
+
         public bool IsScared()
         {
             return isScared;
@@ -229,7 +237,7 @@ namespace PacMan
 
         public Vector3 GetStartPosition()
         {
-            throw new System.NotImplementedException();
+            return _pacManGameManager.transform.InverseTransformPoint(globalStartPosition);
         }
 
         public int GetCarriedFoodCount()

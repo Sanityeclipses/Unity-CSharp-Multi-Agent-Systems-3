@@ -37,6 +37,8 @@ namespace PacMan
             var friendlyAgentManager = _agentAgentManager.GetFriendlyAgents()[0];
             friendlyAgentManager.IsGhost();
 
+            var visibleEnemyAgents = _agentAgentManager.GetVisibleEnemyAgents();
+
             List<PacManObservation> fetchEnemyObservations = _agentAgentManager.GetEnemyObservations();
             if (fetchEnemyObservations?.Count > 0)
             {
@@ -45,7 +47,7 @@ namespace PacMan
 
             // Since the RigidBody is updated server side and the client only syncs position, rigidbody.Velocity does not report a velocity
             _agentAgentManager.GetVelocity(); // Use the manager method to get the true velocity from the server
-            friendlyAgentManager.GetVelocity(); // Given the damping, max velocity magnitude is around 2.34
+            // friendlyAgentManager.GetVelocity(); // Given the damping, max velocity magnitude is around 2.34
 
             // // replace the human input below with some AI stuff
             var x = 0;

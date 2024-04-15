@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -22,10 +23,13 @@ namespace PacMan
 
         new void FixedUpdate()
         {
+            if (NetworkManager.Singleton.IsClient)
+            {
+                UpdateItemsForClient();
+            }
+
             if (started)
             {
-                LazyLoadForClient();
-
                 if (!finished)
                 {
                     matchTime = (float)(NetworkManager.Singleton.ServerTime.FixedTime - StartTime);
@@ -43,16 +47,16 @@ namespace PacMan
             }
         }
 
-        private void LazyLoadForClient()
+        private void UpdateItemsForClient()
         {
-            if (foodList.Count == 0 || agents.Count == 0)
+            agents = new List<GameObject>();
+            foodList = new List<GameObject>();
+            capsules = new List<GameObject>();
+            foreach (Transform transf in transform)
             {
-                foreach (Transform transf in transform)
-                {
-                    if (transf.name.ToLower().Contains("pacman")) agents.Add(transf.gameObject);
-                    if (transf.name.ToLower().Contains("food")) foodList.Add(transf.gameObject);
-                    if (transf.name.ToLower().Contains("capsule")) capsules.Add(transf.gameObject);
-                }
+                if (transf.name.ToLower().Contains("pacman")) agents.Add(transf.gameObject);
+                if (transf.name.ToLower().Contains("food")) foodList.Add(transf.gameObject);
+                if (transf.name.ToLower().Contains("capsule")) capsules.Add(transf.gameObject);
             }
         }
     }

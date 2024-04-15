@@ -16,6 +16,8 @@ namespace PacMan
         List<GameObject> GetFoodObjects();
         List<GameObject> GetCapsuleObjects();
         List<IPacManAgent> GetFriendlyAgents();
+
+        List<IPacManAgent> GetVisibleEnemyAgents();
         List<PacManObservation> GetEnemyObservations();
 
         Vector3 GetStartPosition();
