@@ -45,6 +45,7 @@ namespace PacMan
         {
             StartTime = Time.time;
             _grid = GameManagerUtils.CopyComponent(mapManager.grid, gameObject);
+            obstacleMap = transform.Find("Map/Grid").GetComponent<ObstacleMapManager>();
             _grid.cellSize = Vector3.one;
             _grid.cellSwizzle = GridLayout.CellSwizzle.XZY;
             _pacManWorker = GetComponent<IPacManWorkerInterface>();
