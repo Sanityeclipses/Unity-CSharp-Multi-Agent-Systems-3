@@ -71,6 +71,8 @@ namespace PacMan
 
         public void NetworkTick()
         {
+            if (synctag.Value.IsEmpty) return;
+            
             globalStartPosition = syncposition.Value;
             tag = synctag.Value.ToString();
 

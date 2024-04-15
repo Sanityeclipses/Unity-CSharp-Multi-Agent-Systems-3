@@ -30,9 +30,9 @@ namespace PacMan
 
             networkObject.Spawn();
 
-            networkObject.TrySetParent(parent);
             manager.synctag.Value = team_tag;
             manager.syncposition.Value = agent.transform.position;
+            networkObject.TrySetParent(parent);
 
             return agent;
         }

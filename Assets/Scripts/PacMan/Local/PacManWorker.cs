@@ -17,10 +17,10 @@ namespace PacMan
         {
             prefab.tag = team_tag;
             GameObject agent = Instantiate(prefab, Vector3.zero, Quaternion.identity);
-            agent.transform.parent = parent.transform;
             agent.tag = team_tag;
             agent.name = prefab.name;
             agent.transform.position = position + prefab.transform.position;
+            agent.transform.parent = parent.transform;
 
             var manager = agent.GetComponent<PacManAgentManager>();
             manager.globalStartPosition = agent.transform.position;
