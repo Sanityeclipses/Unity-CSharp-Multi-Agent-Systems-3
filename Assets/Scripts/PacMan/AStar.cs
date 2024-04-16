@@ -75,7 +75,7 @@ public class AStar
     private ObstacleMap m_ObstacleMap;
     private bool m_Initialized = false;
     private List<Node> m_Path;
-    private float m_Clearance = .75f;
+    private float m_Clearance = 0.25f;
     public float[] velocities = null;
     //private int m_LookAhead = 3;
     //private float m_TriggerTurningAngle = 20f;
@@ -121,7 +121,7 @@ public class AStar
 
         foreach (var posThreeDimCell in m_ObstacleMap.cellBounds.allPositionsWithin)
         {
-            var posThreeDimLocal = m_MapManager.grid.CellToLocal(posThreeDimCell);
+            var posThreeDimLocal = m_MapManager.grid.CellToWorld(posThreeDimCell);
             ObstacleMap.Traversability status = m_ObstacleMap.IsCellTraversable(new Vector2Int(posThreeDimCell.x, posThreeDimCell.y));
 
             if (status != ObstacleMap.Traversability.Blocked)
@@ -358,7 +358,7 @@ public class AStar
                     {
                         if ((IsDiagonal(dir) ? AreIntermediateNodesPresent(key, neighborPos) : true))
                         {
-                            //Debug.DrawLine(nodeWorldPos, neighborWorldPos, Color.green, 70000f);
+                            Debug.DrawLine(nodeWorldPos, neighborWorldPos, Color.green, 70000f);
                             node.Neighbors.Add(m_Graph[neighborPos_round]);
                         }
                     }

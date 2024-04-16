@@ -23,49 +23,51 @@ namespace PacMan
         public void Initialize() // Ticked when all agents spawned by the network and seen properly by the client. The game is already running. Not the same as Start or Awake in this assignment.
         {
             startPosition = transform.position;
-            
-            
+
+
             _agentAgentManager = GetComponent<IPacManAgent>();
             obstacleMap = _agentAgentManager.GetObstacleMap();
             obstacleMap.Start();
             if (obstacleMap.ObstacleMap == null) obstacleMap.Start();
             _map = obstacleMap.ObstacleMap;
-            
-            
+
+
             mapManager = FindObjectOfType<MapManager>();
 
             //obstacleMap.Initialize(new List<GameObject>()); //Can use this to get a new copy of map. The list can take in food or capsule objects, if you want to do that for some reason.
-            
+
             List<GameObject> obstacleObjects = _map.obstacleObjects;
-            
-            
-        
+
+
+
             m_id = _agentAgentManager.GetFriendlyAgents().Count;
             Debug.Log("ID" + m_id);
 
+
+            Debug.Log("world: " + (-1.5f, transform.position.y, transform.position.z) + "local: " + mapManager.grid.WorldToLocal(new Vector3(-1.5f, transform.position.y, transform.position.z)));
             Vector3 testdestination = mapManager.grid.WorldToCell(new Vector3(-1.5f, transform.position.y, transform.position.z));
-            
+
             // Get the position to highlight
             Vector3 highlightPosition = new Vector3(-1.5f, transform.position.y, transform.position.z);
-            float crossSize = 0.5f; 
+            float crossSize = 0.5f;
             Debug.DrawLine(highlightPosition + Vector3.left * crossSize, highlightPosition + Vector3.right * crossSize, Color.red, 100f);
             Debug.DrawLine(highlightPosition + Vector3.up * crossSize, highlightPosition + Vector3.down * crossSize, Color.red, 100f);
             Debug.DrawLine(highlightPosition + Vector3.forward * crossSize, highlightPosition + Vector3.back * crossSize, Color.red, 100f);
-            
+
             Vector3 currentpositon = mapManager.grid.WorldToCell(transform.position);
-            
+
             if (m_id <= 1)
             {
-                
+
                 pathfinder = new AStar(mapManager, _map, new Vector2(currentpositon.x, currentpositon.y), new Vector2(testdestination.x, testdestination.y)); //  go to the center
 
                 path = pathfinder.AStarRun();
-                
+
                 m_gettingFood = true;
                 // DrawPath();
             }
-            
-            
+
+
         }
 
         public PacManAction Tick() //The Tick from the network controller
@@ -79,20 +81,20 @@ namespace PacMan
                     AccelerationMagnitude = 0f
                 };
             }
-            
-            
+
+
 
             var team = TeamAssignmentUtil.CheckTeam(_agentAgentManager.gameObject);
-            
+
             // if (team == Team.Blue || m_id >= 2) {
             //     return new PacManAction {
             //         AccelerationDirection = new Vector2(0, 0), // Controller converts to [0; 1] normalized acceleration vector,
             //         AccelerationMagnitude = 0f // 1 means max acceleration in chosen direction // 0.3 guarantees not observed
             //     };
             // }
-            
-            
-            
+
+
+
             bool isGhost = _agentAgentManager.IsGhost();
             bool isScared = _agentAgentManager.IsScared();
             float scaredDuration = _agentAgentManager.GetScaredRemainingDuration();
@@ -109,7 +111,7 @@ namespace PacMan
 
             var visibleEnemyAgents = _agentAgentManager.GetVisibleEnemyAgents();
             // Debug.Log(visibleEnemyAgents.Count);
-            
+
             List<PacManObservation> fetchEnemyObservations = _agentAgentManager.GetEnemyObservations();
             if (fetchEnemyObservations?.Count > 0)
             {
@@ -118,7 +120,7 @@ namespace PacMan
 
             // Since the RigidBody is updated server side and the client only syncs position, rigidbody.Velocity does not report a velocity
             _agentAgentManager.GetVelocity(); // Use the manager method to get the true velocity from the server
-            // friendlyAgentManager.GetVelocity(); // Given the damping, max velocity magnitude is around 2.34
+                                              // friendlyAgentManager.GetVelocity(); // Given the damping, max velocity magnitude is around 2.34
 
             // // replace the human input below with some AI stuff
             // var x = 0;
@@ -143,20 +145,20 @@ namespace PacMan
             // {
             //     x = 1;
             // }
-            
+
             AttackStrat(false);
-            
+
             var action = new PacManAction
             {
                 AccelerationDirection = Vector2.zero,
                 AccelerationMagnitude = 0f
             };
-            
-            
+
+
 
             if (path.Count > 0)
             {
-                
+
                 Vector3 targetPosition = path[0];
                 Vector3 currentPosition = transform.position;
 
@@ -215,29 +217,29 @@ namespace PacMan
             //     UpdatePath(false, Vector3.zero, foodPosition);
             //     return;
             // }
-            
+
             //First check if we're a ghost - this means we just dropped food off, we need to go find some food
             if (isGhost && !m_gettingFood)
             {
-                
-                
+
+
                 //get location to map to
                 Debug.Log("not getting food and in home territory - getting new path");
                 Vector3 foodPosition = getNextFood();
-                
-                
+
+
                 //setup astar --> all this and the next get their own method and update path method
-                
+
                 UpdatePath(false, Vector3.zero, foodPosition);
                 m_gettingFood = true;
                 Debug.Log("Path Acquired - getting food");
                 return;
             }
-            
-            
+
+
             //rerouting home code goes here
-            
-            
+
+
             //if we've reached the target
             if (path.Count == 0 || Vector3.Distance(transform.position, path[^1]) < 0.5f)
             {
@@ -273,7 +275,7 @@ namespace PacMan
                 Debug.Log("Finding from Front");
                 //gets from the front
                 return gameObjects[0].transform.position;
-                    
+
             }
             else
             {
@@ -282,24 +284,24 @@ namespace PacMan
                 return gameObjects[^1].transform.position;
             }
         }
-        
+
         public void UpdatePath(bool avoidEnemy, Vector3 enemyPosition, Vector3 target)
         {
             Vector3 currentpositon = mapManager.grid.WorldToCell(transform.position);
             Vector3 testdestination = mapManager.grid.WorldToCell(target);
             pathfinder = new AStar(mapManager, _map, new Vector2(currentpositon.x, currentpositon.y), new Vector2(testdestination.x, testdestination.y)); //  go to the center
-            
-            path  = pathfinder.AStarRun();
-            
-            
+
+            path = pathfinder.AStarRun();
+            DrawPath();
+
         }
-        
+
         private void DrawPath()
         {
             Color pathColor = Color.blue;
             float duration = 10f;
             var c = path;
-            for (int i = 0; i <  c.Count; i++)
+            for (int i = 0; i < c.Count - 1; i++)
             {
                 Debug.DrawLine(c[i], c[i + 1], pathColor, duration);
             }
