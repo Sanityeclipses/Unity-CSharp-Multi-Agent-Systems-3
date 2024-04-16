@@ -34,7 +34,6 @@ namespace PacMan
 
         public void NetworkTick()
         {
-            Debug.Log("Tick occurred");
             if (NetworkManager.Singleton.IsClient) UpdateItemsForClient();
         }
 
