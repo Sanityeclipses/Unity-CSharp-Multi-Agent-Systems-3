@@ -14,26 +14,33 @@ namespace PacMan
 
         public override void StartGame()
         {
-            base.StartGame();
-            StartTime = NetworkManager.Singleton.ServerTime.TimeAsFloat;
+            if (NetworkManager.Singleton.IsServer && NetworkManager.Singleton.ConnectedClients.Count == 2 || NetworkManager.Singleton.IsHost)
+            {
+                base.StartGame();
+                StartTime = NetworkManager.Singleton.ServerTime.TimeAsFloat;
 
-            var singletonConnectedClients = NetworkManager.Singleton.ConnectedClients;
-            blueAgents.ForEach(agent => agent.GetComponent<NetworkObject>().ChangeOwnership(singletonConnectedClients.Keys.First()));
-            redAgents.ForEach(agent => agent.GetComponent<NetworkObject>().ChangeOwnership(singletonConnectedClients.Keys.Last()));
-            NetworkManager.Singleton.NetworkTickSystem.Tick += NetworkTick;
+                var singletonConnectedClients = NetworkManager.Singleton.ConnectedClients;
+                blueAgents.ForEach(agent => agent.GetComponent<NetworkObject>().ChangeOwnership(singletonConnectedClients.Keys.First()));
+                redAgents.ForEach(agent => agent.GetComponent<NetworkObject>().ChangeOwnership(singletonConnectedClients.Keys.Last()));
+                started = true;
+            }
+
+            if (NetworkManager.Singleton.IsClient)
+            {
+                NetworkManager.Singleton.NetworkTickSystem.Tick += NetworkTick;
+                started = true;
+            }
         }
 
         public void NetworkTick()
         {
-            if (NetworkManager.Singleton.IsClient)
-            {
-                UpdateItemsForClient();
-            }
+            Debug.Log("Tick occurred");
+            if (NetworkManager.Singleton.IsClient) UpdateItemsForClient();
         }
 
         new void FixedUpdate()
         {
-            if (started)
+            if (started && NetworkManager.Singleton.IsServer)
             {
                 if (!finished)
                 {

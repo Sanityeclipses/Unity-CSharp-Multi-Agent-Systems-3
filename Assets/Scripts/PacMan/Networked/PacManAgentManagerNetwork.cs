@@ -35,16 +35,14 @@ namespace PacMan
         private float observationSpread = 10;
 
         private List<PacManObservation> _latestKnownObservations = new();
+        private bool initialized;
 
-        public override void OnGainedOwnership()
+        public void OnTransformParentChanged()
         {
             //Called on client and server when the server instantiates the agent object.
             _pacManGameManager = gameObject.GetComponentInParent<PacManGameManagerNetwork>();
             if (_pacManGameManager != null)
             {
-                Initialize();
-                pacManAI.Initialize();
-
                 NetworkManager.Singleton.NetworkTickSystem.Tick += NetworkTick;
 
                 if (IsServer && !IsHost)
@@ -72,9 +70,21 @@ namespace PacMan
         public void NetworkTick()
         {
             if (synctag.Value.IsEmpty) return;
+            
+            if (!initialized && _pacManGameManager.agents.Count > 0)
+            {
+                Initialize();
+                pacManAI.Initialize();
+                initialized = true;
+            }
+
+            if (!initialized) return;
 
             globalStartPosition = syncposition.Value;
             tag = synctag.Value.ToString();
+
+            ghostObject.SetActive(isGhost.Value);
+            pacManObject.SetActive(!isGhost.Value);
 
             //When reading this, keep in mind that NetworkBehaviors are executed on each instance of the game in parallel.
             if (IsOwner)
@@ -175,15 +185,12 @@ namespace PacMan
 
         public void FixedUpdate()
         {
-            if (IsServer)
+            if (IsServer && initialized)
             {
                 UpdateAgentState();
 
                 _movement.ApplyDesiredControl(m_action.AccelerationDirection, m_action.AccelerationMagnitude); // Apply latest known action on server side fixed update.
             }
-
-            ghostObject.SetActive(isGhost.Value);
-            pacManObject.SetActive(!isGhost.Value);
         }
 
 

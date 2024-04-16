@@ -10,7 +10,7 @@ namespace PacMan
         private ObstacleMapManager obstacleMap;
         private ObstacleMap _map;
 
-        public void Initialize() // Ticked when all agents spawned by the network, but game has not yet started. Not the same as Start or Awake in this assignment.
+        public void Initialize() // Ticked when all agents spawned by the network and seen properly by the client. The game is already running. Not the same as Start or Awake in this assignment.
         {
             _agentAgentManager = GetComponent<IPacManAgent>();
             obstacleMap = _agentAgentManager.GetObstacleMap();

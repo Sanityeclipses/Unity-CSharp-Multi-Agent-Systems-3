@@ -31,15 +31,9 @@ namespace PacMan
 
             foreach (var gameManagerPacManNetwork in gameManagerPacManNetworks)
             {
-                if (!gameManagerPacManNetwork.started && NetworkManager.Singleton.IsServer && NetworkManager.Singleton.ConnectedClients.Count == 2)
+                if (!gameManagerPacManNetwork.started)
                 {
                     gameManagerPacManNetwork.StartGame();
-                    gameManagerPacManNetwork.started = true;
-                }
-                else if (!gameManagerPacManNetwork.started && NetworkManager.Singleton.IsHost)
-                {
-                    gameManagerPacManNetwork.StartGame();
-                    gameManagerPacManNetwork.started = true;
                 }
             }
 
