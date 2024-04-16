@@ -36,7 +36,7 @@ namespace PacMan
 
         private List<PacManObservation> _latestKnownObservations = new();
 
-        public override void OnGainedOwnership()
+        public override void OnNetworkObjectParentChanged(NetworkObject parentNetworkObject)
         {
             //Called on client and server when the server instantiates the agent object.
             _pacManGameManager = gameObject.GetComponentInParent<PacManGameManagerNetwork>();
@@ -72,7 +72,7 @@ namespace PacMan
         public void NetworkTick()
         {
             if (synctag.Value.IsEmpty) return;
-
+            
             globalStartPosition = syncposition.Value;
             tag = synctag.Value.ToString();
 

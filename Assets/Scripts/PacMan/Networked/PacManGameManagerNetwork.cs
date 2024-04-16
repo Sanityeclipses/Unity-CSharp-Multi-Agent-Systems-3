@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
@@ -20,19 +19,15 @@ namespace PacMan
             var singletonConnectedClients = NetworkManager.Singleton.ConnectedClients;
             blueAgents.ForEach(agent => agent.GetComponent<NetworkObject>().ChangeOwnership(singletonConnectedClients.Keys.First()));
             redAgents.ForEach(agent => agent.GetComponent<NetworkObject>().ChangeOwnership(singletonConnectedClients.Keys.Last()));
-            NetworkManager.Singleton.NetworkTickSystem.Tick += NetworkTick;
         }
 
-        public void NetworkTick()
+        new void FixedUpdate()
         {
             if (NetworkManager.Singleton.IsClient)
             {
                 UpdateItemsForClient();
             }
-        }
 
-        new void FixedUpdate()
-        {
             if (started)
             {
                 if (!finished)
