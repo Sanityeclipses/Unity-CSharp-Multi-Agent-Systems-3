@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "com.mas.assets": {
-      "version": "file:../../MASUnityAssets",
+      "version": "file:/Users/sameer_parameshwar/Documents/ai_swe/a2/MASUnityAssets",
       "depth": 0,
       "source": "local",
       "dependencies": {}
