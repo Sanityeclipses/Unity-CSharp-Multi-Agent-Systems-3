@@ -38,7 +38,8 @@ namespace PacMan
             friendlyAgentManager.IsGhost();
 
             var visibleEnemyAgents = _agentAgentManager.GetVisibleEnemyAgents();
-
+            Debug.Log(visibleEnemyAgents.Count);
+            
             List<PacManObservation> fetchEnemyObservations = _agentAgentManager.GetEnemyObservations();
             if (fetchEnemyObservations?.Count > 0)
             {

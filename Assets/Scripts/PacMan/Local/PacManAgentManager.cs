@@ -76,7 +76,7 @@ namespace PacMan
             var pacManObservations = new PacManObservations();
             pacManObservations.Index = _latestKnownObservation == null ? 0 : pacManObservations.Index++;
             pacManObservations.ObservationFixedTime = Time.fixedTime;
-            var doCheckVisibility = DoCheckVisibility();
+            var doCheckVisibility = DoCheckVisibility(transform);
             doCheckVisibility = doCheckVisibility.ToList().FindAll(pair => !pair.agent.CompareTag(tag));
             pacManObservations.Observations = doCheckVisibility
                 .Select(pair =>
@@ -147,14 +147,14 @@ namespace PacMan
             }
         }
 
-        private IEnumerable<(PacManAgentManager agent, bool visible)> DoCheckVisibility() // This client Id will always be the "enemy" client id.
+        private IEnumerable<(PacManAgentManager agent, bool visible)> DoCheckVisibility(Transform sourceTransform) // This client Id will always be the "enemy" client id.
         {
             return _pacManGameManager.agents.Select(agent => agent.GetComponent<PacManAgentManager>()).ToList()
                 .FindAll(agent => !agent.gameObject.CompareTag(tag))
                 .Select(agent =>
                     {
-                        Physics.Raycast(agent.transform.position, transform.position - agent.transform.position, out RaycastHit hit, Mathf.Infinity, -1, QueryTriggerInteraction.Ignore);
-                        return (agent, hit.transform != null && hit.transform == transform);
+                        Physics.Raycast(agent.transform.position, sourceTransform.position - agent.transform.position, out RaycastHit hit, Mathf.Infinity, -1, QueryTriggerInteraction.Ignore);
+                        return (agent, hit.transform != null && hit.transform == sourceTransform);
                     }
                 );
         }
@@ -208,10 +208,13 @@ namespace PacMan
 
         public List<IPacManAgent> GetVisibleEnemyAgents()
         {
-            return _pacManGameManager?.agents
-                .Select(agent => (IPacManAgent)agent.GetComponent<PacManAgentManager>())
-                .ToList()
-                .FindAll(obj => !obj.CompareTag(tag));
+            return GetFriendlyAgents().SelectMany(friendly =>
+                    DoCheckVisibility(friendly.gameObject.transform).ToList()
+                        .FindAll(pair => pair.visible && !pair.agent.gameObject.CompareTag(tag))
+                        .Select(pair => (IPacManAgent)pair.agent)
+                        .ToList())
+                .Distinct()
+                .ToList();
         }
 
         public bool IsScared()

@@ -70,7 +70,7 @@ namespace PacMan
         public void NetworkTick()
         {
             if (synctag.Value.IsEmpty) return;
-            
+
             if (!initialized && _pacManGameManager.agents.Count > 0)
             {
                 Initialize();
@@ -137,7 +137,7 @@ namespace PacMan
             var pacManObservations = new PacManObservations();
             pacManObservations.Index = _latestKnownObservations == null ? 0 : pacManObservations.Index++;
             pacManObservations.ObservationFixedTime = (float)NetworkManager.Singleton.ServerTime.FixedTime;
-            var doCheckVisibility = DoCheckVisibility(clientId);
+            var doCheckVisibility = DoCheckVisibility(clientId, transform);
             if (IsHost) doCheckVisibility = doCheckVisibility.ToList().FindAll(pair => !pair.agent.CompareTag(tag));
             pacManObservations.Observations = doCheckVisibility
                 .Select(pair =>
@@ -239,17 +239,17 @@ namespace PacMan
         {
             if (NetworkObject.OwnerClientId == clientid) return true;
 
-            return DoCheckVisibility(clientid).Any(pair => pair.visible);
+            return DoCheckVisibility(clientid, transform).Any(pair => pair.visible);
         }
 
-        private IEnumerable<(PacManAgentManagerNetwork agent, bool visible)> DoCheckVisibility(ulong clientid) // This client Id will always be the "enemy" client id.
+        private IEnumerable<(PacManAgentManagerNetwork agent, bool visible)> DoCheckVisibility(ulong clientid, Transform checkTransform) // This client Id will always be the "enemy" client id.
         {
             return _pacManGameManager.agents.Select(agent => agent.GetComponent<PacManAgentManagerNetwork>()).ToList()
                 .FindAll(agent => agent.OwnerClientId == clientid || !agent.gameObject.CompareTag(tag))
                 .Select(agent =>
                     {
-                        Physics.Raycast(agent.transform.position, transform.position - agent.transform.position, out RaycastHit hit, Mathf.Infinity, -1, QueryTriggerInteraction.Ignore);
-                        return (agent, hit.transform != null && hit.transform == transform);
+                        Physics.Raycast(agent.transform.position, checkTransform.position - agent.transform.position, out RaycastHit hit, Mathf.Infinity, -1, QueryTriggerInteraction.Ignore);
+                        return (agent, hit.transform != null && hit.transform == checkTransform);
                     }
                 );
         }
@@ -309,6 +309,17 @@ namespace PacMan
 
         public List<IPacManAgent> GetVisibleEnemyAgents()
         {
+            if (IsHost)
+            {
+                return GetFriendlyAgents().SelectMany(friendly =>
+                        DoCheckVisibility(OwnerClientId, friendly.gameObject.transform).ToList()
+                            .FindAll(pair => pair.visible && !pair.agent.gameObject.CompareTag(tag))
+                            .Select(pair => (IPacManAgent)pair.agent)
+                            .ToList())
+                    .Distinct()
+                    .ToList();
+            }
+
             return _pacManGameManager.agents
                 .Select(agent => agent.GetComponent<IPacManAgent>())
                 .ToList()
