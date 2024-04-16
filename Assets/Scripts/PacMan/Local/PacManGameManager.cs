@@ -46,6 +46,7 @@ namespace PacMan
             StartTime = Time.time;
             _grid = GameManagerUtils.CopyComponent(mapManager.grid, gameObject);
             obstacleMap = transform.Find("Map/Grid").GetComponent<ObstacleMapManager>();
+            obstacleMap.mapManager.SyncObjectsToPositions();
             _grid.cellSize = Vector3.one;
             _grid.cellSwizzle = GridLayout.CellSwizzle.XZY;
             _pacManWorker = GetComponent<IPacManWorkerInterface>();
@@ -182,6 +183,7 @@ namespace PacMan
         public ObstacleMap RebuildObstacleMap(List<GameObject> additionalObjects)
         {
             var obstacleObjects = mapManager.GetObstacleObjects();
+            mapManager.SyncObjectsToPositions();
             obstacleObjects.AddRange(additionalObjects);
             var ObstacleMap = new ObstacleMap(obstacleObjects, _grid);
             ObstacleMap.blockedUnfilledMargin = 0.9f;
