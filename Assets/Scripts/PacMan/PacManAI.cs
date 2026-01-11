@@ -25,6 +25,7 @@ namespace PacMan
         private float lastUpdateTime = 0f;
         private int particleNumber = 100;
         private FeatureParticleFilter enemyPositionEstimator;
+        
 
 
         public void Initialize() // Ticked when all agents spawned by the network and seen properly by the client. The game is already running. Not the same as Start or Awake in this assignment.
@@ -63,7 +64,7 @@ namespace PacMan
 
             Vector3 currentpositon = mapManager.grid.WorldToCell(transform.position);
 
-            if (m_id <= 1)
+            if (m_id <= 2)
             {
 
                 pathfinder = new AStar(mapManager, _map, new Vector2(currentpositon.x, currentpositon.y), new Vector2(testdestination.x, testdestination.y)); //  go to the center
@@ -192,8 +193,8 @@ namespace PacMan
 
             // ---------------Particle Filter------------------
 
-            /*
-                        if (TeamAssignmentUtil.CheckTeam(_agentAgentManager.gameObject) == Team.Blue || m_id >= 2)
+            
+                        if (TeamAssignmentUtil.CheckTeam(_agentAgentManager.gameObject) == Team.Blue || m_id >= 3)
                         {
                             return new PacManAction
                             {
@@ -201,7 +202,7 @@ namespace PacMan
                                 AccelerationMagnitude = 0f
                             };
                         }
-            */
+            
 
 
             var team = TeamAssignmentUtil.CheckTeam(_agentAgentManager.gameObject);
@@ -329,7 +330,7 @@ namespace PacMan
                  float z = direction.z > 0 ? 1 : (direction.z < 0 ? -1 : 0);
 
                  action.AccelerationDirection = new Vector2(x, z);
-                 action.AccelerationMagnitude = 15f;
+                 action.AccelerationMagnitude = 1f;
              }
              return action;
         }
