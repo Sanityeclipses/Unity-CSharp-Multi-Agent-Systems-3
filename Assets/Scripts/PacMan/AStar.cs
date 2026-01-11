@@ -75,7 +75,7 @@ public class AStar
     private ObstacleMap m_ObstacleMap;
     private bool m_Initialized = false;
     private List<Node> m_Path;
-    private float m_Clearance = 0.25f;
+    private float m_Clearance = 0f;
     public float[] velocities = null;
     //private int m_LookAhead = 3;
     //private float m_TriggerTurningAngle = 20f;
@@ -121,7 +121,7 @@ public class AStar
 
         foreach (var posThreeDimCell in m_ObstacleMap.cellBounds.allPositionsWithin)
         {
-            var posThreeDimLocal = m_MapManager.grid.CellToWorld(posThreeDimCell);
+            var posThreeDimLocal = m_MapManager.grid.CellToWorld(posThreeDimCell); // it was CellToLocal before  2024.04.16.
             ObstacleMap.Traversability status = m_ObstacleMap.IsCellTraversable(new Vector2Int(posThreeDimCell.x, posThreeDimCell.y));
 
             if (status != ObstacleMap.Traversability.Blocked)
@@ -137,8 +137,8 @@ public class AStar
                         // Convert the world bounds of the object to local bounds
                         Bounds worldBounds = obj.GetComponent<Renderer>().bounds;
                         Bounds localBounds = new Bounds(
-                            m_ObstacleMap.mapGrid.WorldToLocal(worldBounds.center),
-                            m_ObstacleMap.mapGrid.WorldToLocal(worldBounds.size)
+                           worldBounds.center,
+                           worldBounds.size
                         );
 
                         if (localBounds.Contains(cellCenterLocal))
@@ -193,8 +193,8 @@ public class AStar
             {
                 Bounds worldBound = obj.GetComponent<Renderer>().bounds;
                 Bounds localBound = new Bounds(
-                    m_MapManager.grid.WorldToLocal(worldBound.center),
-                    m_MapManager.grid.WorldToLocal(new Vector3(worldBound.size.x + m_Clearance, worldBound.size.y + m_Clearance, worldBound.size.z + m_Clearance))
+                    worldBound.center,
+                    new Vector3(worldBound.size.x + m_Clearance, worldBound.size.y + m_Clearance, worldBound.size.z + m_Clearance)
                 );
 #if DEBUG_BOUNDS
                     DrawBounds(localBound, Color.white, 1500f);
@@ -281,12 +281,13 @@ public class AStar
 
         var start = new Vector3(m_StartPosition.x, 0, m_StartPosition.y);
         var goal = new Vector3(m_GoalPosition.x, 0, m_GoalPosition.y);
+        Debug.Log(goal + " goalpos");
 
         Node closestNodeToStart = FindClosestNode(start);
         Node closestNodeToGoal = FindClosestNode(goal);
 
-        Vector3 closestNodeWorldPos = m_MapManager.grid.LocalToWorld(new Vector3(closestNodeToStart.GridPosition.x, 0, closestNodeToStart.GridPosition.y));
-        Vector3 startWorldPos = m_MapManager.grid.LocalToWorld(new Vector3(start.x, 0, start.z));
+        Vector3 closestNodeWorldPos = new Vector3(closestNodeToStart.GridPosition.x, 0, closestNodeToStart.GridPosition.y);
+        Vector3 startWorldPos = new Vector3(start.x, 0, start.z);
 
         Vector2 startGridPos = new Vector2(start.x, start.z);
         Vector2 closeStartGridPos = new Vector2(closestNodeToStart.GridPosition.x, closestNodeToStart.GridPosition.y);
@@ -299,8 +300,8 @@ public class AStar
 
         Debug.DrawLine(startWorldPos, closestNodeWorldPos, Color.black, 10f);
 
-        Vector3 closestNodeWorldPosG = m_MapManager.grid.LocalToWorld(new Vector3(closestNodeToGoal.GridPosition.x, 0, closestNodeToGoal.GridPosition.y));
-        Vector3 goalWorldPos = m_MapManager.grid.LocalToWorld(new Vector3(goal.x, 0, goal.z));
+        Vector3 closestNodeWorldPosG = new Vector3(closestNodeToGoal.GridPosition.x, 0, closestNodeToGoal.GridPosition.y);
+        Vector3 goalWorldPos = new Vector3(goal.x, 0, goal.z);
 
         Vector2 goalGridPos = new Vector2(goal.x, goal.z);
         Vector2 closeGoalGridPos = new Vector2(closestNodeToGoal.GridPosition.x, closestNodeToGoal.GridPosition.y);
@@ -341,7 +342,7 @@ public class AStar
             Node node = grap.Value;
             Dictionary<Vector2, Node> graphRef = m_Graph;
             // current node's World position
-            Vector3 nodeWorldPos = m_MapManager.grid.LocalToWorld(new Vector3(key.x, 0, key.y));
+            Vector3 nodeWorldPos = new Vector3(key.x, 0, key.y);
 
             foreach (var dir in directions)
             {
@@ -352,7 +353,7 @@ public class AStar
                 if (m_Graph.ContainsKey(neighborPos_round))
                 {
                     Vector3 neighborLocalPos_V3 = new Vector3(neighborPos_round.x, 0, neighborPos_round.y);
-                    Vector3 neighborWorldPos = m_MapManager.grid.LocalToWorld(neighborLocalPos_V3);
+                    Vector3 neighborWorldPos = neighborLocalPos_V3;
                     // Perform a raycast to check if the line of sight is clear
                     if (IsLineOfSightClear(nodeWorldPos, neighborWorldPos))
                     {
@@ -445,8 +446,8 @@ public class AStar
 
     public List<Vector3> AStarRun()
     {
-        
-        
+
+
         m_Path = AStarSearch();
 
         List<Vector3> pathVector3 = new List<Vector3>();
@@ -467,7 +468,7 @@ public class AStar
     private bool IsLineCrossingObjectBounds(Vector3 start, Vector3 end)
     {
 
-        
+
         var allObjects = m_ObstacleMap.obstacleObjects;
         var line = new Ray(start, end - start);
         float lineLength = Vector3.Distance(start, end);
@@ -484,8 +485,8 @@ public class AStar
             {
                 Bounds worldBound = obj.GetComponent<Renderer>().bounds;
                 Bounds localBound = new Bounds(
-                    m_MapManager.grid.WorldToLocal(worldBound.center),
-                    m_MapManager.grid.WorldToLocal(new Vector3(worldBound.size.x + 3f, worldBound.size.y + 3f, worldBound.size.z + 3f))
+                    worldBound.center,
+                    new Vector3(worldBound.size.x, worldBound.size.y, worldBound.size.z)
                 );
 
                 if (obj.GetComponent<Collider>() != null)
